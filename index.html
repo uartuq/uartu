@@ -18,6 +18,12 @@
   --body:"Inter",system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
+/* sürükleyince çıkan mavi seçim/taşıma efektini kapat */
+html,body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+img,svg{-webkit-user-drag:none;user-drag:none}
+::selection{background:transparent;color:inherit}
+#sy textarea{-webkit-user-select:text;user-select:text}
+#sy ::selection{background:rgba(255,42,68,.4)}
 html,body{height:100%}
 body{background:var(--bg);color:var(--t1);font-family:var(--body);overflow:hidden;-webkit-font-smoothing:antialiased}
 
@@ -349,6 +355,7 @@ const CFG = {
   music: { src: "LAPDANCE.mp3", title: "Tetha – LAPDANCE" },
   bgVideo: "",                         // örn: "arka.mp4" (doluysa harf yağmuru yerine video)
   iconColor: "f6f1f2",
+  pfp: "pfp.png",        // kendi profil resmin (dosya adı). Boş "" bırakırsan Discord pp'n çekilir
   // Senkron sözler (LRC). Format: her satır "[dk:sn.ss]dize". Boşsa lyrics.lrc dosyası denenir.
   // LRC'yi sayfayı "?sync" ile açıp sync aracıyla üretebilirsin.
   lrc: ``,
@@ -809,6 +816,7 @@ if (SYNC){
 
 /* --- Discord / Lanyard --- */
 let ticks = [], got = false;
+if (CFG.pfp) $("pfp").src = CFG.pfp;
 const avUrl = u => !u || !u.avatar ? "https://cdn.discordapp.com/embed/avatars/0.png"
   : `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.${u.avatar.startsWith("a_") ? "gif" : "png"}?size=256`;
 function assetUrl(a, app){
@@ -824,7 +832,7 @@ const STT = { online: "çevrimiçi", idle: "boşta", dnd: "rahatsız etme", offl
 function render(d){
   got = true; ticks = [];
   const u = d.discord_user;
-  if (u){
+  if (u && !CFG.pfp){
     $("pfp").src = avUrl(u);
     const dc = u.avatar_decoration_data, de = $("deco");
     if (dc && dc.asset){ de.src = `https://cdn.discordapp.com/avatar-decoration-presets/${dc.asset}.png?size=160&passthrough=true`; de.style.display = "block"; }
