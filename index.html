@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>uartu</title>
 <meta name="theme-color" content="#08060a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -324,6 +324,43 @@ html.th-zehir #crt{display:block;background:radial-gradient(ellipse at center,tr
 .tsw{position:fixed;inset:0;z-index:89;pointer-events:none;background:rgba(var(--ar),.5);mix-blend-mode:screen;animation:tsw .7s ease-out forwards}
 @keyframes tsw{from{clip-path:circle(0 at var(--tx) var(--ty));opacity:.9}to{clip-path:circle(160vmax at var(--tx) var(--ty));opacity:0}}
 @media (max-width:420px){#tp{left:8px;bottom:8px;gap:7px;padding:7px 9px}#tp::before{display:none}}
+
+/* ===== MOBİL ===== */
+html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
+.wrap{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;align-items:stretch;justify-content:center}
+.wrap::-webkit-scrollbar{display:none}
+.stack{margin:auto}
+@media (max-width:600px),(max-height:520px){
+  .wrap{padding:calc(62px + env(safe-area-inset-top)) 14px calc(76px + env(safe-area-inset-bottom))}
+  .card{padding:24px 18px 20px;border-radius:20px}
+  .av{width:88px;height:88px;margin-bottom:12px}
+  h1,html.th-neon h1{font-size:36px}html.th-altin h1{font-size:40px}
+  .bio{font-size:14px;margin-top:16px}
+  .acts{gap:8px;margin-top:16px}.act{padding:10px;gap:11px}.act img,.act .noimg{width:50px;height:50px}
+  .links{gap:9px;margin-top:18px}
+  #mp{top:calc(10px + env(safe-area-inset-top));max-width:calc(100vw - 24px);padding:6px 12px 6px 7px}
+  #tp{left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom))}
+  .foot{display:none}
+  html.th-neon .card{box-shadow:4px 4px 0 rgba(47,243,255,.3),-4px -4px 0 rgba(var(--ar),.3),0 0 30px rgba(var(--ar),.25)}
+  html.th-buz .card{padding:28px 20px 22px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  html.th-buz .av{width:96px;height:96px}
+  html.th-altin .card{box-shadow:0 0 0 4px rgba(var(--ar),.06),0 0 0 5px rgba(var(--ar),.35),0 20px 50px rgba(0,0,0,.6)}
+}
+@media (max-height:520px) and (orientation:landscape){.stack{width:min(640px,100%)}.wrap{padding-top:calc(54px + env(safe-area-inset-top))}}
+/* dokunmatik: hover yok, ağır efektler hafif */
+@media (hover:none){
+  .lk::after,.tb::after{display:none}.lk:hover{transform:none}
+  .tb{width:28px;height:28px}#tp{gap:12px}
+  .grain{animation:none;opacity:.05}.scan{opacity:.18}
+  #reveal{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  html.th-zehir #crt{animation:none}
+}
+/* dikey telefon: sözler kartın ÖNÜNDE akar, söz varken kart geri çekilir */
+@media (max-width:600px) and (orientation:portrait){
+  #scl{z-index:4}
+  .card,.card:not(.tilting){transition:transform .3s ease,opacity .5s,filter .5s}
+  body.lyr .card{opacity:.38;filter:blur(1.5px)}
+}
 </style>
 </head>
 <body>
@@ -528,7 +565,7 @@ if (!matchMedia("(pointer:coarse)").matches && !RM){
 const BGE = (function(){
   if (CFG.bgVideo){ const v = $("vid"); v.src = CFG.bgVideo; v.style.display = "block"; v.play().catch(() => {}); $("bg").style.display = "none"; return { set(){} }; }
   const cv = $("bg"), cx = cv.getContext("2d"); let W, H, cur = null, stop = () => {};
-  const fit = () => { cv.width = W = innerWidth; cv.height = H = innerHeight; }; fit();
+  const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = (W = innerWidth) * d; cv.height = (H = innerHeight) * d; cx.setTransform(d, 0, 0, d, 0, 0); }; fit();
   function run(step, ms){
     if (RM){ step(.016, 0); return () => {}; }
     let id = 0, dead = 0, last = 0;
@@ -630,7 +667,7 @@ const BGE = (function(){
     }
   };
   const go = () => { stop(); cx.clearRect(0, 0, W, H); if (cur) stop = modes[cur.mode](cur); };
-  addEventListener("resize", () => { fit(); go(); });
+  addEventListener("resize", () => { if (Math.abs(innerWidth - W) < 1 && Math.abs(innerHeight - H) < 150) return; fit(); go(); });
   return { set(th){ cur = th; go(); } };
 })();
 
@@ -707,11 +744,22 @@ function strobe(n){
   }
 }
 
+/* --- dokunmatik tilt: parmak kartın üstünde gezerken hafif eğilir --- */
+if (matchMedia("(pointer:coarse)").matches && !RM){
+  const mv = e => { const t = e.touches[0], r = card.getBoundingClientRect();
+    const x = Math.max(-.6, Math.min(.6, (t.clientX - r.left) / r.width - .5)), y = Math.max(-.6, Math.min(.6, (t.clientY - r.top) / r.height - .5));
+    card.style.setProperty("--rx", (-y * 8).toFixed(2) + "deg"); card.style.setProperty("--ry", (x * 10).toFixed(2) + "deg");
+    card.style.setProperty("--gx", (x + .5) * 100 + "%"); card.style.setProperty("--gy", (y + .5) * 100 + "%"); card.classList.add("tilting"); };
+  const end = () => { card.style.setProperty("--rx", "0deg"); card.style.setProperty("--ry", "0deg"); card.classList.remove("tilting"); };
+  card.addEventListener("touchstart", mv, { passive: true }); card.addEventListener("touchmove", mv, { passive: true });
+  card.addEventListener("touchend", end); card.addEventListener("touchcancel", end);
+}
+
 /* --- lightning --- */
 const startBolts = (function(){
   if (RM) return () => {};
   const cv = $("bolt"), g = cv.getContext("2d"), fl = $("flash"), bg = $("bg");
-  const fit = () => { cv.width = innerWidth; cv.height = innerHeight; }; fit(); addEventListener("resize", fit);
+  const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); }; fit(); addEventListener("resize", fit);
   function path(x0, y0, x1, y1, d){
     const pts = [[x0, y0]];
     (function r(ax, ay, bx, by, dd){
@@ -729,7 +777,7 @@ const startBolts = (function(){
   function strike(){
     if (!TH.bolt) return;
     const my = ++tok;
-    const W = cv.width, H = cv.height, x0 = rnd(.12, .88) * W, x1 = x0 + rnd(-.18, .18) * W, y1 = rnd(.55, .95) * H;
+    const W = innerWidth, H = innerHeight, x0 = rnd(.12, .88) * W, x1 = x0 + rnd(-.18, .18) * W, y1 = rnd(.55, .95) * H;
     g.clearRect(0, 0, W, H); g.lineCap = "round"; g.lineJoin = "round";
     const main = path(x0, -10, x1, y1, H * .3), br = [], nb = 3 + (Math.random() * 3 | 0);
     for (let k = 0; k < nb; k++){
