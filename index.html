@@ -372,7 +372,6 @@ html{-webkit-text-size-adjust:100%}*{-webkit-tap-highlight-color:transparent}
 
 <div id="reveal" tabindex="0" role="button" aria-label="Enter site"><span>click to enter</span></div>
 
-<div id="mp"><button id="mpb" aria-label="Toggle music">▶</button><span id="mpt"></span></div>
 <audio id="aud" loop preload="none"></audio>
 
 <div class="wrap">
@@ -427,7 +426,7 @@ const CFG = {
   nick: "uartu",
   location: "",
   bio: [
-    "yaptır o kıza **LAPDANCE**"
+    "kalpsiz mahalle boy"
   ],
   links: [
     { icon: "discord", tip: "discord · uartu", copy: "uartu" },
@@ -517,7 +516,7 @@ function enter(){
   if (entered) return; entered = true;
   try { const de = document.documentElement, rf = de.requestFullscreen || de.webkitRequestFullscreen; if (rf){ const r = rf.call(de, { navigationUI: "hide" }); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
   rv.classList.add("off"); $("stack").classList.add("in"); startBolts();
-  if (CFG.music.src){ initAudioFx(); fadeVol(); $("aud").play().then(() => $("mpb").textContent = "❚❚").catch(() => toast("audio didn't start, press ▶ at the top left")); }
+  if (CFG.music.src){ initAudioFx(); fadeVol(); $("aud").play().catch(() => toast("audio didn't start")); }
 }
 { const rs = rv.querySelector("span"); slice(rs); autoSlice(rs, 3200, () => entered); }
 rv.addEventListener("click", enter);
@@ -527,8 +526,6 @@ rv.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") en
 if (CFG.music.src){
   const a = $("aud"); a.src = CFG.music.src;
   a.addEventListener("error", () => toast("failed to load audio: " + CFG.music.src));
-  $("mp").style.display = "flex"; $("mpt").textContent = CFG.music.title || "music";
-  $("mpb").onclick = () => { if (a.paused){ a.play(); $("mpb").textContent = "❚❚"; } else { a.pause(); $("mpb").textContent = "▶"; } };
 }
 
 /* --- tilt + glare --- */
@@ -876,7 +873,7 @@ function spawn(text, life){
   const size = Math.max(30, Math.min(H * .3, H * .86 / (words.length * 1.02), W * .9 / (longest * (hold ? TH.cw * 1.4 : TH.cw))));
   let col = st ? "#ffffff" : pick(PAL), hits = 0;
   words.forEach((w, k) => {
-    const d = el("div", "w"); d.style.setProperty("--k", k); if (/^lapdance$/i.test(w)) d.classList.add("hot");
+    const d = el("div", "w"); d.style.setProperty("--k", k); if (HOT.test(w)) d.classList.add("hot");
     if (st && w.includes("-")){
       const parts = w.match(/[^-]+-?|-/g) || [w]; hits = parts.length;
       parts.forEach((t, j) => { const i = el("i", "", t); i.style.animationDelay = (k * 45 + j * 160) + "ms"; d.appendChild(i); });
@@ -893,6 +890,29 @@ function spawn(text, life){
   setTimeout(() => { if (live.includes(e)){ live.splice(live.indexOf(e), 1); dropEl(e); syncLyr(); } }, life);
 }
 function syncLyr(){ document.body.classList.toggle("lyr", live.length > 0); }
+/* vurgulu (accent renkli) kelimeler */
+const HOT = /^(lapdance|kalpsiz|prenses|kanye)$/i;
+/* şarkıya özel fx: re = satır eşleşmesi, nth = kaçıncı tekrarda (-1 = sonuncu), at = saniye. abartmamak için az tuttum */
+const FXMAP = [
+  { re: /^haha, yeah$/i,                       run: () => startBolts.strike && startBolts.strike() },
+  { re: /^kalpsiz mahalle boy/i, nth: [0, -1], run: () => tagFx("KALPSİZ") },
+  { re: /sonra ol kanye/i,                     run: () => { tagFx("KANYE"); strobe(2); } },
+  { at: [55.06, 110.98],                       run: () => { strobe(3); startBolts.strike && startBolts.strike(); } },
+  { re: /^beni arama$/i,                       run: () => holdFx("BENİ ARAMA", 3000) },
+  { re: /kapanır perde$/i, nth: [-1],          run: () => tagFx("KAPANIR PERDE") }
+];
+function lyricFx(cur, i){
+  const a = L[i].t;
+  FXMAP.forEach(f => {
+    if (f.at){ if (!f.at.some(t => Math.abs(t - a) < .35)) return; }
+    else {
+      if (!f.re.test(cur)) return;
+      if (f.nth){ const m = L.map(q => f.re.test(q.x)), idx = m.slice(0, i).filter(Boolean).length, tot = m.filter(Boolean).length;
+        if (!(f.nth.includes(idx) || (f.nth.includes(-1) && idx === tot - 1))) return; }
+    }
+    f.run();
+  });
+}
 function scatterLine(i){
   if (i < 0){ clearScatter(); return; }
   const cur = L[i].x, a = L[i].t, b = i + 1 < L.length ? L[i + 1].t : a + 5;
@@ -904,6 +924,7 @@ function scatterLine(i){
     const pair = L.some((q, j) => j !== i && /lapdance/i.test(q.x) && Math.abs(q.t - a) < 6);
     lapFx(pair);
   }
+  lyricFx(cur, i);
 }
 aud.addEventListener("seeked", () => { li = -2; clearScatter(); });
 
